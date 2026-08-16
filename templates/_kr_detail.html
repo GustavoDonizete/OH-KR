@@ -1,0 +1,83 @@
+{% macro rail_track(kr) %}
+<div class="rail-labels">
+  <span>base {{ kr.baseline }}{{ kr.unit or '' }}</span>
+  <span style="color:{{ kr.color }}; font-weight:700;">
+    {{ (kr.latest_value ~ (kr.unit or '')) if kr.latest_value is not none else '— sem dado' }}
+    <span style="font-weight:400; color:var(--slate);">({{ '%.0f'|format(kr.pct) }}%)</span>
+  </span>
+  <span>meta {{ kr.target }}{{ kr.unit or '' }}</span>
+</div>
+<div class="rail-track">
+  <div class="ties"></div>
+  <div class="fill" style="width:{{ kr.pct }}%; background:{{ kr.color }};"></div>
+  <div class="marker" style="left:calc({{ kr.pct }}% - 7px); background:{{ kr.color }};"></div>
+</div>
+{% endmacro %}
+
+{# team_ids_select: caixas de seleção, HTML puro. Mesmo name="team_ids" que um
+   <select multiple> teria — o backend lê do mesmo jeito (request.form.getlist).
+   Marcar "Todos os times" (valor vazio) tem prioridade sobre qualquer time
+   específico marcado junto. #}
+{% macro team_ids_select(teams, selected_ids) %}
+<div class="checklist">
+  <label class="checklist-item">
+    <input type="checkbox" name="team_ids" value="" {{ 'checked' if not selected_ids else '' }}>
+    Todos os times
+  </label>
+  {% for t in teams %}
+  <label class="checklist-item">
+    <input type="checkbox" name="team_ids" value="{{ t.id }}" {{ 'checked' if t.id in selected_ids else '' }}>
+    {{ t.name }}
+  </label>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro kr_detail(kr, edit_action, delete_confirm_url, version, next_url, cycle_id, teams, parent_options=None, changes=None, indent=false) %}
+<details class="kr-details" {{ 'style="margin-left:20px; border-color:var(--slate-light);"' if indent else '' }}>
+  <summary>
+    <div class="kr-row" style="border:none; padding:0; margin:0; pointer-events:none;">
+      <div class="kr-row-left">
+        <span class="kr-row-dot" style="background:{{ kr.color }}"></span>
+        <span class="kr-row-title">{{ kr.title }}</span>
+        <span style="font-size:10px; color:var(--slate); font-weight:500;">· {{ kr.team_name }}</span>
+      </div>
+      <span class="kr-row-value" style="color:{{ kr.color }}">
+        {{ (kr.latest_value ~ (kr.unit or '')) if kr.latest_value is not none else '— sem dado' }}
+        <span class="pct">({{ '%.0f'|format(kr.pct) }}%)</span>
+      </span>
+    </div>
+  </summary>
+  <div class="kr-detail-body">
+    {{ rail_track(kr) }}
+
+    {% if changes %}
+      <div style="font-size:11px; color:var(--slate); margin-top:8px;">meta ajustada {{ changes|length }}× · última em {{ fmt_datetime(changes[0].ts) }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ edit_action }}" style="border-top:1px solid var(--slate-faint); margin-top:14px; padding-top:14px;">
+      <div class="grid grid-4 items-end">
+        <div class="col-span-2"><label class="field-label">Título</label><input class="field" name="title" value="{{ kr.title }}" required></div>
+        <div><label class="field-label">Unidade</label><input class="field" name="unit" value="{{ kr.unit or '' }}"></div>
+        <div><label class="field-label">Base</label><input class="field" type="number" step="any" name="baseline" value="{{ kr.baseline }}"></div>
+        <div class="col-span-2"><label class="field-label">Meta</label><input class="field" type="number" step="any" name="target" value="{{ kr.target }}"></div>
+        <div class="col-span-2"><label class="field-label">Time(s)</label>{{ team_ids_select(teams, kr.team_ids_list) }}</div>
+        {% if parent_options is not none %}
+        <div class="col-span-4"><label class="field-label">KR pai (opcional — vincula este KR a um KR "de topo" da RT)</label>
+          <select class="field" name="parent_kr_id">
+            <option value="">— nenhum (KR de topo) —</option>
+            {% for p in parent_options %}<option value="{{ p.id }}" {{ 'selected' if p.id==kr.parent_kr_id else '' }}>{{ p.title }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+      <input type="hidden" name="cycle_id" value="{{ cycle_id }}">
+      <input type="hidden" name="expected_version" value="{{ version }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div style="margin-top:12px;"><button class="btn btn-primary" type="submit">Salvar</button></div>
+    </form>
+
+    <a class="btn btn-danger-text" href="{{ delete_confirm_url }}">Excluir KR</a>
+  </div>
+</details>
+{% endmacro %}

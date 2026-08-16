@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% import "_cycle_bar.html" as cb with context %}
+{% import "_kr_detail.html" as krd with context %}
+{% block content %}
+<h1 class="page-title">Configuração</h1>
+<p class="page-subtitle">Monte os OKRs da RT e os times aqui. Depois disso, use as outras abas só para atualizar números, corrigir histórico e ver gráficos.</p>
+
+<div class="pill-nav" style="margin-top:20px;">
+  <a class="pill {{ 'active' if sub=='rt' else '' }}" href="{{ url_for('config_page', sub='rt', cycle_id=viewing_cycle_id) }}">OKRs da RT</a>
+  <a class="pill {{ 'active' if sub=='teams' else '' }}" href="{{ url_for('config_page', sub='teams') }}">Times</a>
+</div>
+<p class="pill-subtitle">
+  {% if sub=='rt' %}Cada KR "de topo" pode ter KRs de squad vinculados a ele — é assim que a contribuição de cada time fica visível dentro do próprio objetivo.
+  {% else %}Squads que compõem a Release Train — persistem entre ciclos.{% endif %}
+</p>
+
+{% if sub == 'rt' %}
+  {{ cb.cycle_bar(cycles, viewing_cycle_id, active_cycle_id, version, url_for('config_page'), sub='rt') }}
+
+  <div class="card">
+    <form method="post" action="{{ url_for('create_rt_okr') }}">
+      <label class="field-label">Novo objetivo da RT</label>
+      <input class="field" name="objective" placeholder="Ex: Inovações" required>
+      <input type="hidden" name="cycle_id" value="{{ viewing_cycle_id }}">
+      <input type="hidden" name="expected_version" value="{{ version }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <div style="margin-top:10px;"><button class="btn btn-primary" type="submit">+ Adicionar OKR</button></div>
+    </form>
+  </div>
+
+  {% if not rt_okrs_view %}<div class="empty">Nenhum OKR cadastrado ainda para a RT neste ciclo.</div>{% endif %}
+
+  {% for okr in rt_okrs_view %}
+    <div class="card">
+      <form method="post" action="{{ url_for('update_rt_okr', okr_id=okr.id) }}">
+        <label class="field-label">Objetivo</label>
+        <input class="field" name="objective" value="{{ okr.objective }}" required>
+        <input type="hidden" name="expected_version" value="{{ version }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
+          <button class="btn btn-secondary" type="submit">Salvar objetivo</button>
+          <a class="btn btn-danger-text" href="{{ url_for('confirm_delete_rt_okr', okr_id=okr.id, cycle_id=viewing_cycle_id, next=request.full_path) }}">Excluir OKR</a>
+        </div>
+      </form>
+
+      <div class="section-title" style="font-size:12px; margin-top:20px;">Key Results</div>
+      <div style="margin-bottom:16px;">
+        {% if not okr.krs %}<div class="empty">Nenhum KR cadastrado ainda neste OKR.</div>{% endif %}
+        {% for kr in okr.krs %}
+          {% set parent_opts = okr.krs|rejectattr('id','equalto', kr.id)|list %}
+          {{ krd.kr_detail(kr, url_for('update_kr', kr_id=kr.id), url_for('confirm_delete_kr', kr_id=kr.id, cycle_id=viewing_cycle_id, next=request.full_path), version, request.full_path, viewing_cycle_id, teams, parent_options=parent_opts, changes=changes_for(kr.id)) }}
+
+          {% for child in kr.children %}
+            {{ krd.kr_detail(child, url_for('update_kr', kr_id=child.id), url_for('confirm_delete_kr', kr_id=child.id, cycle_id=viewing_cycle_id, next=request.full_path), version, request.full_path, viewing_cycle_id, teams, parent_options=parent_opts, changes=changes_for(child.id), indent=true) }}
+          {% endfor %}
+
+          <details style="margin-left:20px; margin-bottom:8px;">
+            <summary style="cursor:pointer; font-size:12px; color:var(--slate); padding:6px 0;">+ Adicionar KR de squad vinculado a "{{ kr.title }}"</summary>
+            <form method="post" action="{{ url_for('create_kr') }}" style="padding:10px 0 4px;">
+              <div class="grid grid-4 items-end">
+                <div class="col-span-2"><label class="field-label">Título</label><input class="field" name="title" placeholder="Ex: Adquirir hard money" required></div>
+                <div><label class="field-label">Unidade</label><input class="field" name="unit" placeholder="MM, %, un"></div>
+                <div><label class="field-label">Base</label><input class="field" type="number" step="any" name="baseline" placeholder="0"></div>
+                <div class="col-span-2"><label class="field-label">Meta</label><input class="field" type="number" step="any" name="target" placeholder="50" required></div>
+                <div class="col-span-2"><label class="field-label">Time(s)</label>{{ krd.team_ids_select(teams, []) }}</div>
+              </div>
+              <input type="hidden" name="okr_id" value="{{ okr.id }}">
+              <input type="hidden" name="parent_kr_id" value="{{ kr.id }}">
+              <input type="hidden" name="expected_version" value="{{ version }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <div style="margin-top:10px;"><button class="btn btn-secondary" type="submit">+ Adicionar KR de squad</button></div>
+            </form>
+          </details>
+        {% endfor %}
+      </div>
+
+      <details>
+        <summary style="cursor:pointer; font-size:13px; color:var(--navy); font-weight:600; padding:6px 0; border-top:1px solid var(--slate-faint);">+ Adicionar novo KR de topo</summary>
+        <form method="post" action="{{ url_for('create_kr') }}" style="padding-top:12px;">
+          <div class="grid grid-4 items-end">
+            <div class="col-span-2"><label class="field-label">Título do KR</label><input class="field" name="title" placeholder="Ex: Hardmoney" required></div>
+            <div><label class="field-label">Unidade</label><input class="field" name="unit" placeholder="%, dias, MM"></div>
+            <div><label class="field-label">Base</label><input class="field" type="number" step="any" name="baseline" placeholder="0"></div>
+            <div class="col-span-2"><label class="field-label">Meta</label><input class="field" type="number" step="any" name="target" placeholder="100" required></div>
+            <div class="col-span-2"><label class="field-label">Time(s)</label>{{ krd.team_ids_select(teams, []) }}</div>
+          </div>
+          <input type="hidden" name="okr_id" value="{{ okr.id }}">
+          <input type="hidden" name="expected_version" value="{{ version }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <div style="margin-top:10px;"><button class="btn btn-secondary" type="submit">+ Adicionar KR</button></div>
+        </form>
+      </details>
+    </div>
+  {% endfor %}
+
+{% elif sub == 'teams' %}
+  <div class="card">
+    <form method="post" action="{{ url_for('create_team') }}">
+      <div class="grid grid-3 items-end">
+        <div><label class="field-label">Nome do time</label><input class="field" name="name" placeholder="Ex: Squad Aurora" required></div>
+        <div><label class="field-label">Responsável</label><input class="field" name="responsible" placeholder="Ex: Maria Silva"></div>
+        <input type="hidden" name="expected_version" value="{{ version }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <button class="btn btn-primary" type="submit">+ Adicionar time</button>
+      </div>
+    </form>
+  </div>
+
+  {% if not teams %}<div class="empty">Nenhum time cadastrado ainda.</div>{% endif %}
+  <div class="grid grid-2">
+    {% for t in teams %}
+      <details class="kr-details">
+        <summary>
+          <div style="display:flex; align-items:center; justify-content:space-between; pointer-events:none;">
+            <div>
+              <div style="font-size:14px; font-weight:700; color:var(--navy);">{{ t.name }}</div>
+              <div style="font-size:12px; color:var(--slate); margin-top:2px;">Responsável: {{ t.responsible or '—' }}</div>
+              <div style="font-size:11px; color:var(--slate); margin-top:4px; font-family:var(--font-mono);">{{ team_kr_counts.get(t.id, 0) }} KR{{ 's' if team_kr_counts.get(t.id,0) != 1 else '' }} neste ciclo</div>
+            </div>
+          </div>
+        </summary>
+        <div class="kr-detail-body">
+          <form method="post" action="{{ url_for('update_team', team_id=t.id) }}">
+            <div class="grid grid-2">
+              <div><label class="field-label">Nome do time</label><input class="field" name="name" value="{{ t.name }}" required></div>
+              <div><label class="field-label">Responsável</label><input class="field" name="responsible" value="{{ t.responsible or '' }}"></div>
+            </div>
+            <input type="hidden" name="expected_version" value="{{ version }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <div style="margin-top:10px;"><button class="btn btn-primary" type="submit">Salvar</button></div>
+          </form>
+          <a class="btn btn-danger-text" href="{{ url_for('confirm_delete_team', team_id=t.id, next=request.full_path) }}">Excluir time</a>
+        </div>
+      </details>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

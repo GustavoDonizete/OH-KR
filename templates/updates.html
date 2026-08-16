@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "_cycle_bar.html" as cb with context %}
+{% block content %}
+<h1 class="page-title">Atualizações</h1>
+<p class="page-subtitle">Registre o que foi entregue ou feito, e o benefício capturado na métrica.</p>
+{{ cb.cycle_bar(cycles, viewing_cycle_id, active_cycle_id, version, url_for('updates_page')) }}
+
+{% if not all_krs %}
+  <div class="empty">Cadastre KRs na RT ou nos squads deste ciclo antes de lançar atualizações.</div>
+{% else %}
+  <div class="card">
+    <form method="post" action="{{ url_for('create_update') }}">
+      <div class="grid grid-2">
+        <div class="col-span-2"><label class="field-label">Key Result impactado</label>
+          <select class="field" name="kr_id" required>
+            <option value="">Selecione o KR…</option>
+            {% for okr in rt_okrs %}
+              {% set krs_here = all_krs|selectattr('okr_id','equalto',okr.id)|list %}
+              {% if krs_here %}
+                <optgroup label="{{ okr.objective }}">
+                  {% for k in krs_here %}<option value="{{ k.id }}">{{ k.team_label }} · {{ k.title }}</option>{% endfor %}
+                </optgroup>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-span-2"><label class="field-label">O que foi entregue ou feito</label><input class="field" name="title" placeholder="Ex: Nova versão do checkout" required></div>
+        <div><label class="field-label">Benefício capturado</label><input class="field" type="number" step="any" name="value" placeholder="0" required></div>
+        <div><label class="field-label">Data</label><input class="field" type="date" name="date" value="{{ today }}"></div>
+        <div class="col-span-2"><label class="field-label">Responsável</label><input class="field" name="responsible" value="{{ current_user }}" required></div>
+        <div class="col-span-2"><label class="field-label">Descrição (opcional)</label><textarea class="field" name="description" rows="2" placeholder="Contexto: por que essa entrega gerou esse resultado"></textarea></div>
+      </div>
+      <input type="hidden" name="expected_version" value="{{ version }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <div style="margin-top:12px;"><button class="btn btn-primary" type="submit">Registrar</button></div>
+    </form>
+  </div>
+{% endif %}
+
+<div class="card">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+    <div class="section-title" style="margin-bottom:0;">Últimos registros</div>
+    <span style="font-size:12px; color:var(--slate);">Corrigir → aba Histórico</span>
+  </div>
+  {% if not recent %}
+    <div class="empty">Nenhuma atualização registrada ainda.</div>
+  {% else %}
+    {% for u in recent %}
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--slate-light); border-radius:8px; padding:10px 12px; margin-bottom:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:600; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ u.title or kr_label(u.kr_id) }}</div>
+          <div style="font-size:12px; color:var(--slate); margin-top:2px;">{{ kr_label(u.kr_id) }} · {{ u.responsible }} · {{ fmt_date(u.date) }}</div>
+        </div>
+        <span style="font-size:14px; font-weight:700; font-family:var(--font-mono); color:var(--navy);">{{ u.value }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

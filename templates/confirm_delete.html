@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="page-title">Confirmar exclusão</h1>
+<div class="card" style="max-width:480px;">
+  <div style="font-size:15px; font-weight:700; color:var(--navy); margin-bottom:8px;">{{ title }}</div>
+  {% if detail %}<div style="font-size:13px; color:var(--slate); line-height:1.5; margin-bottom:20px;">{{ detail }}</div>{% endif %}
+  <div style="display:flex; gap:10px;">
+    <form method="post" action="{{ action_url }}">
+      {% for k, val in extra_fields.items() %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}
+      <input type="hidden" name="expected_version" value="{{ version }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <button class="btn btn-danger" type="submit">Sim, excluir</button>
+    </form>
+    <a class="btn btn-secondary" href="{{ next_url }}">Cancelar</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_cycle_bar.html" as cb with context %}
+{% block content %}
+<h1 class="page-title">Histórico</h1>
+<p class="page-subtitle">Todos os registros deste ciclo. Corrija algo lançado errado a qualquer momento.</p>
+{{ cb.cycle_bar(cycles, viewing_cycle_id, active_cycle_id, version, url_for('history_page')) }}
+
+<div class="card">
+  {% if not updates %}
+    <div class="empty">Nenhuma atualização registrada ainda.</div>
+  {% endif %}
+  {% for u in updates %}
+    <details class="kr-details">
+      <summary>
+        <div style="display:flex; align-items:center; justify-content:space-between; pointer-events:none;">
+          <div style="min-width:0;">
+            <div style="font-size:14px; font-weight:600; color:var(--navy);">{{ u.title or kr_label(u.kr_id) }}</div>
+            <div style="font-size:11px; color:var(--slate); margin-top:2px;">{{ kr_label(u.kr_id) }} · {{ u.responsible }} · {{ fmt_date(u.date) }}</div>
+          </div>
+          <span style="font-size:14px; font-weight:700; font-family:var(--font-mono); color:var(--navy); flex-shrink:0;">{{ u.value }}</span>
+        </div>
+      </summary>
+      <div class="kr-detail-body">
+        <form method="post" action="{{ url_for('edit_update', update_id=u.id) }}">
+          <div><label class="field-label">Key Result</label>
+            <select class="field" name="kr_id">
+              {% for k in all_krs %}<option value="{{ k.id }}" {{ 'selected' if k.id==u.kr_id else '' }}>{{ k.group_label }} · {{ k.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div style="margin-top:10px;"><label class="field-label">O que foi entregue ou feito</label><input class="field" name="title" value="{{ u.title or '' }}"></div>
+          <div class="grid grid-3" style="margin-top:10px;">
+            <div><label class="field-label">Valor</label><input class="field" type="number" step="any" name="value" value="{{ u.value }}"></div>
+            <div><label class="field-label">Data</label><input class="field" type="date" name="date" value="{{ u.date }}"></div>
+            <div><label class="field-label">Responsável</label><input class="field" name="responsible" value="{{ u.responsible }}"></div>
+          </div>
+          <div style="margin-top:10px;"><label class="field-label">Descrição</label><textarea class="field" name="description" rows="2">{{ u.description or '' }}</textarea></div>
+          <input type="hidden" name="cycle_id" value="{{ viewing_cycle_id }}">
+          <input type="hidden" name="expected_version" value="{{ version }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <div style="margin-top:12px;"><button class="btn btn-primary" type="submit">Salvar</button></div>
+        </form>
+        <a class="btn btn-danger-text" href="{{ url_for('confirm_delete_update', update_id=u.id, cycle_id=viewing_cycle_id, next=request.full_path) }}">Excluir registro</a>
+      </div>
+    </details>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="section-title">Registro de alterações</div>
+  {% if not audit_log %}
+    <div class="empty">Nenhuma alteração registrada ainda.</div>
+  {% else %}
+    {% for a in audit_log[:15] %}
+      <div class="audit-item">
+        <span class="audit-dot"></span>
+        <div class="audit-body"><span class="audit-who">{{ a.who }}</span> · {{ fmt_datetime(a.ts) }}<div>{{ a.summary }}</div></div>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

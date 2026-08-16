@@ -1,0 +1,41 @@
+{% macro cycle_bar(cycles, viewing_cycle_id, active_cycle_id, version, next_page, sub=None) %}
+<div class="cycle-bar">
+  <span class="label">Ciclo</span>
+  <form method="get" action="{{ next_page }}" style="display:flex; gap:8px; align-items:center;">
+    {% if sub %}<input type="hidden" name="sub" value="{{ sub }}">{% endif %}
+    <select class="field" style="width:auto" name="cycle_id">
+      {% for c in cycles %}
+        <option value="{{ c.id }}" {{ 'selected' if c.id==viewing_cycle_id else '' }}>{{ c.name }}{{ ' · atual' if c.id==active_cycle_id else '' }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-secondary" type="submit">Trocar</button>
+  </form>
+
+  {% if viewing_cycle_id == active_cycle_id %}
+    <span class="badge-active">ciclo atual</span>
+  {% else %}
+    <form method="post" action="{{ url_for('set_active_cycle') }}" style="display:inline;">
+      <input type="hidden" name="cycle_id" value="{{ viewing_cycle_id }}">
+      <input type="hidden" name="expected_version" value="{{ version }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button class="link-amber" type="submit">Definir como ciclo atual</button>
+    </form>
+  {% endif %}
+
+  <details style="margin-left:auto; position:relative;">
+    <summary class="btn btn-secondary" style="cursor:pointer; display:inline-flex;">+ Novo ciclo</summary>
+    <div class="card" style="position:absolute; right:0; top:36px; z-index:5; width:360px;">
+      <form method="post" action="{{ url_for('create_cycle') }}">
+        <div class="grid grid-3 items-end">
+          <div><label class="field-label">Nome</label><input class="field" name="name" placeholder="Ex: PI 2026.1" required></div>
+          <div><label class="field-label">Início</label><input class="field" type="date" name="start_date" value="{{ today }}"></div>
+          <div><label class="field-label">Fim</label><input class="field" type="date" name="end_date"></div>
+        </div>
+        <input type="hidden" name="expected_version" value="{{ version }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div style="margin-top:10px;"><button class="btn btn-primary" type="submit">Criar</button></div>
+      </form>
+    </div>
+  </details>
+</div>
+{% endmacro %}

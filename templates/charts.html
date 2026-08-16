@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "_cycle_bar.html" as cb with context %}
+{% block content %}
+<h1 class="page-title">Gráficos</h1>
+<p class="page-subtitle">Evolução dos KRs deste ciclo ao longo do tempo.</p>
+{{ cb.cycle_bar(cycles, viewing_cycle_id, active_cycle_id, version, url_for('charts_page')) }}
+
+{% if not all_krs %}
+  <div class="empty">Cadastre KRs e atualizações para visualizar os gráficos.</div>
+{% else %}
+  <div class="card">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+      <div class="section-title" style="margin-bottom:0;">Evolução do KR</div>
+      <form method="get" action="{{ url_for('charts_page') }}" style="display:flex; gap:8px;">
+        <input type="hidden" name="cycle_id" value="{{ viewing_cycle_id }}">
+        <select class="field" name="kr_id" style="width:260px;">
+          {% for k in all_krs %}<option value="{{ k.id }}" {{ 'selected' if selected_kr and k.id==selected_kr.id else '' }}>{{ k.group_label }} · {{ k.title }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-secondary" type="submit">Ver</button>
+      </form>
+    </div>
+    {% if chart_svg %}
+      {{ chart_svg|safe }}
+      <div style="font-size:11px; color:var(--slate); margin-top:6px;">passe o mouse sobre um ponto para ver o que foi entregue naquele momento</div>
+    {% else %}
+      <div class="empty">Sem atualizações registradas para este KR.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-bottom:2px;">Progresso geral (% da meta)</div>
+    <div style="font-size:12px; color:var(--slate); margin-bottom:14px;">Do mais crítico para o mais avançado.</div>
+    <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:11px; color:var(--slate); margin-bottom:18px;">
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;"></span>No caminho (≥90%)</span>
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:6px;"></span>Atenção (50–89%)</span>
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;"></span>Em risco (&lt;50%)</span>
+    </div>
+    {% for r in overview %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; gap:10px;">
+          <div style="min-width:0;">
+            <div style="font-size:9px; color:var(--slate);">{{ r.group }}</div>
+            <div style="font-size:12px; font-weight:600; color:var(--navy);">{{ r.title }}</div>
+          </div>
+          <div style="font-size:12px; font-weight:700; color:{{ r.color }}; flex-shrink:0;">{{ r.pct }}%</div>
+        </div>
+        <div style="height:10px; border-radius:999px; background:var(--slate-faint); overflow:hidden;">
+          <div style="height:100%; width:{{ r.pct }}%; background:{{ r.color }}; border-radius:999px;"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

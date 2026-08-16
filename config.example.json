@@ -1,0 +1,4 @@
+{
+  "_comentario": "Troque 'excel_path' pelo caminho completo do Excel dentro da pasta do OneDrive compartilhada com o time. Todo mundo precisa apontar para o MESMO arquivo. Veja o README para o passo a passo.",
+  "excel_path": "./data/okrs.xlsx"
+}

@@ -1,0 +1,21 @@
+# O banco de dados real e os backups nunca vão pro Git — cada instalação
+# tem o seu, apontado pelo config.json de cada máquina.
+data/*.xlsx
+data/backups/*
+!data/backups/.gitkeep
+
+# Cada máquina/OneDrive tem um caminho diferente — não existe um config.json
+# "certo" pra todo mundo. config.example.json é o modelo versionado.
+config.json
+
+# Python
+__pycache__/
+*.pyc
+.Python
+*.egg-info/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
